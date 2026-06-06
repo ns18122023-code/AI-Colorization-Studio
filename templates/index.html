@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>AI Image Colorization</title>
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:'Segoe UI',sans-serif;
+}
+
+body{
+background:url('https://wallpapercave.com/wp/wp10728600.jpg') no-repeat center center fixed;
+background-size:cover;
+min-height:100vh;
+display:flex;
+flex-direction:column;
+align-items:center;
+padding:40px;
+overflow-x:hidden;
+}
+
+body::before{
+content:'';
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+background:rgba(0,0,0,0.55);
+z-index:-1;
+}
+
+h1{
+color:white;
+font-size:42px;
+margin-bottom:30px;
+text-shadow:2px 2px 10px black;
+}
+
+/* ===== UPLOAD BOX ===== */
+
+.upload-box{
+background:rgba(255,255,255,0.12);
+backdrop-filter:blur(18px);
+border:2px dashed rgba(255,255,255,0.35);
+border-radius:22px;
+padding:35px;
+width:420px;
+text-align:center;
+box-shadow:0 10px 35px rgba(0,0,0,0.45);
+margin-bottom:40px;
+transition:0.3s;
+cursor:pointer;
+}
+
+.upload-box.dragover{
+background:rgba(255,255,255,0.22);
+border:2px dashed white;
+transform:scale(1.03);
+}
+
+/* ===== FILE INPUT ===== */
+
+.file-upload{
+text-align:left;
+}
+
+.file-upload input{
+width:100%;
+color:white;
+background:rgba(255,255,255,0.18);
+border:1px solid rgba(255,255,255,0.3);
+border-radius:10px;
+padding:10px;
+cursor:pointer;
+}
+
+.file-upload input::file-selector-button{
+background:rgba(255,255,255,0.25);
+border:1px solid rgba(255,255,255,0.4);
+color:white;
+padding:8px 16px;
+border-radius:8px;
+cursor:pointer;
+margin-right:10px;
+transition:0.3s;
+}
+
+.file-upload input::file-selector-button:hover{
+background:white;
+color:black;
+}
+
+/* ===== PREVIEW ===== */
+
+.preview img{
+width:100%;
+margin-top:15px;
+border-radius:12px;
+}
+
+/* ===== BUTTON ===== */
+
+button{
+margin-top:20px;
+padding:12px 20px;
+border:none;
+border-radius:12px;
+background:linear-gradient(135deg,#6a11cb,#2575fc);
+color:white;
+font-size:16px;
+cursor:pointer;
+transition:0.3s;
+}
+
+button:hover{
+transform:translateY(-2px);
+}
+
+/* ===== LOADER ===== */
+
+.loader{
+display:none;
+color:white;
+text-align:center;
+margin-top:10px;
+}
+
+.spinner{
+border:5px solid rgba(255,255,255,0.2);
+border-top:5px solid white;
+border-radius:50%;
+width:40px;
+height:40px;
+animation:spin 1s linear infinite;
+margin:10px auto;
+}
+
+@keyframes spin{
+0%{transform:rotate(0deg);}
+100%{transform:rotate(360deg);}
+}
+
+/* ===== RESULTS ===== */
+
+.results{
+display:flex;
+gap:30px;
+flex-wrap:wrap;
+justify-content:center;
+margin-top:20px;
+}
+
+.image-card{
+background:rgba(255,255,255,0.12);
+backdrop-filter:blur(12px);
+padding:15px;
+border-radius:18px;
+box-shadow:0 10px 30px rgba(0,0,0,0.4);
+text-align:center;
+transition:0.3s;
+}
+
+.image-card:hover{
+transform:translateY(-4px);
+}
+
+.img-container{
+position:relative;
+display:inline-block;
+}
+
+.img-container img{
+width:300px;
+border-radius:12px;
+}
+
+/* ===== DOWNLOAD ===== */
+
+.download-icon{
+position:absolute;
+bottom:10px;
+right:10px;
+background:rgba(0,0,0,0.6);
+color:white;
+padding:8px 10px;
+border-radius:50%;
+text-decoration:none;
+display:flex;
+align-items:center;
+gap:5px;
+transition:0.3s;
+overflow:hidden;
+}
+
+.download-icon span{
+max-width:0;
+opacity:0;
+white-space:nowrap;
+transition:0.3s;
+}
+
+.download-icon:hover{
+border-radius:20px;
+padding:8px 15px;
+background:#28a745;
+}
+
+.download-icon:hover span{
+max-width:100px;
+opacity:1;
+}
+
+/* ===== CAPTION ===== */
+
+.caption{
+margin-top:25px;
+padding:18px 25px;
+background:rgba(0,0,0,0.65);
+backdrop-filter:blur(12px);
+border-radius:15px;
+color:#ffffff;
+font-size:18px;
+font-weight:500;
+text-align:center;
+max-width:750px;
+box-shadow:0 8px 25px rgba(0,0,0,0.5);
+line-height:1.6;
+}
+
+/* ===== HISTORY BUTTON ===== */
+
+.history-toggle{
+
+position:fixed;
+
+top:20px;
+left:20px;
+
+width:58px;
+height:58px;
+
+border-radius:50%;
+
+background:rgba(255,255,255,0.12);
+
+backdrop-filter:blur(15px);
+
+border:1px solid rgba(255,255,255,0.18);
+
+display:flex;
+align-items:center;
+justify-content:center;
+
+color:white;
+
+font-size:22px;
+
+cursor:pointer;
+
+z-index:3000;
+
+transition:0.3s;
+
+box-shadow:0 8px 25px rgba(0,0,0,0.5);
+
+}
+
+.history-toggle:hover{
+
+transform:scale(1.08);
+
+background:rgba(255,255,255,0.2);
+
+}
+
+/* ===== SIDEBAR ===== */
+
+.history-sidebar{
+
+position:fixed;
+
+top:0;
+left:-340px;
+
+width:320px;
+height:100vh;
+
+background:rgba(255,255,255,0.08);
+
+backdrop-filter:blur(20px);
+
+border-right:1px solid rgba(255,255,255,0.15);
+
+padding:90px 18px 20px;
+
+overflow-y:auto;
+
+transition:0.4s ease;
+
+z-index:2500;
+
+box-shadow:5px 0 25px rgba(0,0,0,0.35);
+
+}
+
+.history-sidebar.active{
+
+left:0;
+
+}
+
+/* ===== TITLE ===== */
+
+.history-sidebar h2{
+
+color:white;
+
+font-size:28px;
+
+margin-bottom:25px;
+
+text-align:center;
+
+}
+
+/* ===== HISTORY CARD ===== */
+
+.history-item{
+
+background:rgba(255,255,255,0.08);
+
+border-radius:18px;
+
+padding:12px;
+
+margin-bottom:20px;
+
+transition:0.3s;
+
+position:relative;
+
+backdrop-filter:blur(12px);
+
+}
+
+.history-item:hover{
+
+transform:translateY(-3px);
+
+background:rgba(255,255,255,0.14);
+
+}
+
+.history-item img{
+
+width:100%;
+
+height:220px;
+
+object-fit:cover;
+
+border-radius:12px;
+
+margin-bottom:12px;
+
+}
+
+.history-item p{
+
+color:white;
+
+font-size:14px;
+
+line-height:1.5;
+
+padding-right:35px;
+
+}
+
+/* ===== HISTORY DOWNLOAD ===== */
+
+.history-item a{
+
+position:absolute;
+
+bottom:15px;
+right:15px;
+
+width:36px;
+height:36px;
+
+border-radius:50%;
+
+background:rgba(0,0,0,0.55);
+
+display:flex;
+align-items:center;
+justify-content:center;
+
+color:white;
+
+text-decoration:none;
+
+transition:0.3s;
+
+}
+
+.history-item a:hover{
+
+background:#00c853;
+
+transform:scale(1.08);
+
+}
+
+/* ===== MOBILE ===== */
+
+@media(max-width:768px){
+
+.upload-box{
+width:95%;
+}
+
+.results{
+flex-direction:column;
+align-items:center;
+}
+
+.img-container img{
+width:95%;
+}
+
+h1{
+font-size:32px;
+text-align:center;
+}
+
+.history-sidebar{
+width:280px;
+}
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<!-- ===== HISTORY BUTTON ===== -->
+
+<div class="history-toggle" onclick="toggleHistory()">
+
+<i class="fa fa-clock-rotate-left"></i>
+
+</div>
+
+<!-- ===== SIDEBAR ===== -->
+
+<div class="history-sidebar" id="historySidebar">
+
+<h2>Recent History</h2>
+
+{% if history %}
+
+{% for item in history %}
+
+<div class="history-item">
+
+<img
+src="{{ url_for('static', filename=item.enhanced) }}"
+>
+
+<p>
+
+{{ item.caption[:45] }}...
+
+</p>
+
+<a
+href="{{ url_for('static', filename=item.enhanced) }}"
+download
+>
+
+<i class="fa fa-download"></i>
+
+</a>
+
+</div>
+
+{% endfor %}
+
+{% else %}
+
+<p style="color:white;text-align:center;">
+
+No history yet
+
+</p>
+
+{% endif %}
+
+</div>
+
+<h1>AI Image Colorization</h1>
+
+<div class="upload-box" id="dropArea">
+
+<form
+method="POST"
+action="/"
+enctype="multipart/form-data"
+onsubmit="showLoader()"
+>
+
+<p style="color:white;margin-bottom:10px;">
+Drag & Drop or Choose File
+</p>
+
+<div class="file-upload">
+
+<input
+type="file"
+name="image"
+id="fileInput"
+accept="image/*"
+required
+>
+
+</div>
+
+<div class="preview" id="preview"></div>
+
+<button type="submit">
+Process Image
+</button>
+
+<div class="loader" id="loader">
+
+<div class="spinner"></div>
+
+<p>AI is processing...</p>
+
+</div>
+
+</form>
+
+</div>
+
+{% if colorized_image %}
+
+<div class="results">
+
+<div class="image-card">
+
+<h2 style="color:white;margin-bottom:15px;">
+Original
+</h2>
+
+<div class="img-container">
+
+<img src="{{ url_for('static', filename=input_image) }}">
+
+</div>
+
+</div>
+
+<div class="image-card">
+
+<h2 style="color:white;margin-bottom:15px;">
+Colorized
+</h2>
+
+<div class="img-container">
+
+<img src="{{ url_for('static', filename=colorized_image) }}">
+
+<a
+href="{{ url_for('static', filename=colorized_image) }}"
+download
+class="download-icon"
+>
+
+<i class="fa fa-download"></i>
+
+<span>Download</span>
+
+</a>
+
+</div>
+
+</div>
+
+<div class="image-card">
+
+<h2 style="color:white;margin-bottom:15px;">
+Enhanced
+</h2>
+
+<div class="img-container">
+
+<img src="{{ url_for('static', filename=enhanced_image) }}">
+
+<a
+href="{{ url_for('static', filename=enhanced_image) }}"
+download
+class="download-icon"
+>
+
+<i class="fa fa-download"></i>
+
+<span>Download</span>
+
+</a>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="caption">
+
+{{ caption }}
+
+{% if caption %}
+
+<div style="margin-top:20px;display:flex;gap:15px;justify-content:center;flex-wrap:wrap;">
+
+<button onclick="speakCaption()">
+
+🔊 Speak Caption
+
+</button>
+
+<button onclick="stopSpeech()">
+
+⏹ Stop
+
+</button>
+
+</div>
+
+{% endif %}
+
+</div>
+
+{% endif %}
+
+<script>
+
+const dropArea = document.getElementById("dropArea");
+const fileInput = document.getElementById("fileInput");
+const preview = document.getElementById("preview");
+
+// ===== PREVENT DEFAULT =====
+['dragenter','dragover','dragleave','drop'].forEach(eventName => {
+
+document.addEventListener(eventName,function(e){
+
+e.preventDefault();
+e.stopPropagation();
+
+});
+
+});
+
+// ===== HIGHLIGHT =====
+dropArea.addEventListener("dragover", () => {
+
+dropArea.classList.add("dragover");
+
+});
+
+// ===== REMOVE HIGHLIGHT =====
+dropArea.addEventListener("dragleave", () => {
+
+dropArea.classList.remove("dragover");
+
+});
+
+// ===== DROP =====
+dropArea.addEventListener("drop", (e) => {
+
+dropArea.classList.remove("dragover");
+
+const files = e.dataTransfer.files;
+
+if(files.length){
+
+fileInput.files = files;
+
+showPreview(files[0]);
+
+}
+
+});
+
+// ===== FILE INPUT =====
+fileInput.addEventListener("change", function(){
+
+if(this.files.length > 0){
+
+showPreview(this.files[0]);
+
+}
+
+});
+
+// ===== PREVIEW =====
+function showPreview(file){
+
+const reader = new FileReader();
+
+reader.onload = function(e){
+
+preview.innerHTML =
+`<img src="${e.target.result}">`;
+
+};
+
+reader.readAsDataURL(file);
+
+}
+
+// ===== LOADER =====
+function showLoader(){
+
+document.getElementById("loader").style.display = "block";
+
+}
+
+// ===== SPEAK =====
+function speakCaption(){
+
+window.speechSynthesis.cancel();
+
+const text = `{{ caption if caption else '' }}`;
+
+const speech = new SpeechSynthesisUtterance(text);
+
+speech.lang = "en-US";
+
+speech.rate = 1;
+
+speech.pitch = 1;
+
+window.speechSynthesis.speak(speech);
+
+}
+
+// ===== STOP =====
+function stopSpeech(){
+
+window.speechSynthesis.cancel();
+
+}
+
+// ===== HISTORY TOGGLE =====
+function toggleHistory(){
+
+document
+.getElementById("historySidebar")
+.classList
+.toggle("active");
+
+}
+
+</script>
+
+</body>
+</html>

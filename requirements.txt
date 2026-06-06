@@ -1,0 +1,8 @@
+flask
+opencv-python
+numpy
+transformers
+torch
+Pillow
+modelscope
+tf-keras

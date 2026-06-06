@@ -1,0 +1,35 @@
+# AI Image Colorization with Captioning
+
+This project converts black & white images into colorized images using a deep learning model and generates captions using BLIP.
+
+## Features
+
+- Image Colorization
+- AI Image Caption Generation
+- Before / After Slider Comparison
+- Download Colorized Image
+- Modern Glassmorphism UI
+
+## Technologies Used
+
+Python
+Flask
+OpenCV
+Transformers (BLIP)
+HTML
+CSS
+JavaScript
+
+## Run Project
+
+1. Install dependencies
+
+pip install -r requirements.txt
+
+2. Run the server
+
+python app.py
+
+3. Open browser
+
+http://127.0.0.1:5000

@@ -1,0 +1,15 @@
+from PIL import Image
+from transformers import BlipProcessor, BlipForConditionalGeneration
+
+# Load image
+img = Image.open("colorized_image.png").convert("RGB")
+
+# Load pre-trained BLIP
+processor = BlipProcessor.from_pretrained("Salesforce/blip-image-captioning-base")
+model = BlipForConditionalGeneration.from_pretrained("Salesforce/blip-image-captioning-base")
+
+# Generate caption
+inputs = processor(img, return_tensors="pt")
+out = model.generate(**inputs)
+caption = processor.decode(out[0], skip_special_tokens=True)
+print("Caption:", caption)
